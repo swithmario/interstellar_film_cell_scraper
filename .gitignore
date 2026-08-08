@@ -1,0 +1,19 @@
+.DS_Store
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+*.tmp
+.idea/
+.vscode/
+
+# Marketplace exports, source URL lists, and downloaded images stay local.
+*.csv
+*.xlsx
+private_data/
+downloaded_images/
+downloaded_imagesalls/
+ebayimage/
