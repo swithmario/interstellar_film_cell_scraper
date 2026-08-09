@@ -1,37 +1,160 @@
-# Film Cell Scraper
+# Film cell scraper
 
-Small Python downloaders for turning exported image-URL lists into numbered local image collections.
-I built these scripts while collecting reference scans of 70 mm film cells: a browser scraper produced newline-delimited image URLs, and the Python step fetched the corresponding preview images into a predictable directory for later review and organization.
+Film cell scraper collects high-resolution film-cell listing images and keeps
+their source metadata. It prepares image sets for later frame identification,
+classification, and registration.
 
-The visible result is a folder such as `downloaded_images/` containing `image_0.png`, `image_1.png`, and subsequent downloads in the same order as the source list.
+The primary workflow uses JSON manifests. A manifest records each marketplace
+listing and its best known image URL. The downloader validates each response,
+writes the image to a stable source-aware path, and records its dimensions and
+SHA-256 hash.
 
-## Run
+The repository contains source code and tests only. It does not contain
+marketplace exports, listing manifests, generated catalogs, or downloaded
+images.
 
-Requires Python 3.10 or later.
+## Main features
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python images1.py path/to/image_urls.txt downloaded_images
+- Download multiple manifests with one worker pool.
+- Resume an interrupted download without repeating valid files.
+- Store images by source, seller, film, and listing ID.
+- Validate JPEG files before they replace an existing file.
+- Record dimensions, byte count, source URLs, and SHA-256 hashes.
+- Merge overlapping discovery manifests and reject conflicting records.
+- Audit a corpus for missing files, low-resolution images, and exact duplicates.
+- Use only the Python standard library for the primary workflow.
+
+## Repository structure
+
+```text
+scripts/
+  download_manifest.py       Download and validate manifest image records.
+  merge_manifests.py         Merge manifests from one or more sources.
+  merge_ebay_manifests.py    Apply strict validation to eBay browser exports.
+  audit_corpus.py            Build a catalog and verify a downloaded corpus.
+tests/                       Standard-library unit tests.
+legacy/                      Retained URL-list download scripts.
+AGENTS.md                    Handover information for coding agents.
 ```
 
-The input is a plain text file with one direct image URL per line. The output directory is created automatically. Each request reports its HTTP status or exception and successful downloads receive deterministic numeric filenames.
+Generated data uses this local structure:
 
-## Included scripts
+```text
+manifests/<source>/<seller>/<batch>.json
+data/<source>/<seller>/<film>/<listing_id>/
+  listing-main.jpg
+  metadata.json
+```
 
-| File | Purpose |
-|---|---|
-| `images1.py` | Download every URL in order. Its historical default input is `ebrn.csv`. |
-| `images2.py` | Retry the original row-817 download and write `image_817.png`. |
-| `images3.py` | Preserve the later batch variant whose historical default input is `ebay_image_links.csv`. |
+Source and seller directories prevent collisions between marketplace IDs.
+Film directories make later frame-matching work easier. Listing IDs remain
+stable when a seller changes a title.
 
-All three scripts accept an input path and output directory as their first two command-line arguments. Their no-argument defaults preserve the original one-off workflow.
+## Requirements
 
-## Project boundary
+The primary scripts require Python 3.10 or later. They have no third-party
+dependencies.
 
-The original Web Scraper configuration was not retained. Its eBay, collector-site, and spreadsheet exports contain third-party listing data and image links, so they are deliberately excluded from this public repository. The source-only history contains no downloaded film images or marketplace datasets.
+The scripts in `legacy/` require the `requests` package from
+`requirements.txt`.
 
-## Scope
+## Download images
 
-This is a retained acquisition utility, not a general web-crawling framework. It downloads direct URLs sequentially, keeps the original request and naming behavior, and does not parse listing pages, deduplicate images, resume batches, or validate usage rights. Use it only for material that you are permitted to download.
+Pass one manifest, multiple manifests, or a directory that contains manifests:
+
+```bash
+python3 scripts/download_manifest.py manifests --workers 16
+```
+
+The downloader removes duplicate `(source, seller, item_id)` jobs before it
+starts the worker pool. It skips a file when its saved size and SHA-256 hash are
+valid. Use `--force` to download it again.
+
+Useful commands:
+
+```bash
+python3 scripts/download_manifest.py manifests/example.json --dry-run
+python3 scripts/download_manifest.py manifests --workers 4
+python3 scripts/download_manifest.py manifests --force
+```
+
+For eBay manifests, use the largest exposed JPEG URL. Current listing pages
+typically expose `s-l1600.jpg`. A search result can initially show only a small
+WebP thumbnail.
+
+## Merge manifests
+
+Discovery jobs can write separate files. Merge them after collection:
+
+```bash
+python3 scripts/merge_manifests.py manifests/ebay \
+  --output manifests/merged/all_ebay.json
+```
+
+The merger sorts records and removes exact overlaps. It reports a conflict when
+two records use the same source, seller, and listing ID but disagree about the
+stable listing or image identity.
+
+Use the stricter eBay merger for paginated browser exports from one seller and
+one film:
+
+```bash
+python3 scripts/merge_ebay_manifests.py \
+  manifests/ebay/example_seller/example_film_page_*.json \
+  --output manifests/ebay/example_seller/example_film.json
+```
+
+This command validates eBay hosts, listing IDs, image-group IDs, image size
+variants, declared counts, seller scope, and film scope.
+
+## Audit a corpus
+
+Build a searchable JSON catalog and verify every saved hash:
+
+```bash
+python3 scripts/audit_corpus.py \
+  --data data \
+  --output catalog.json \
+  --verify-hashes
+```
+
+The report includes:
+
+- counts by source and film;
+- image dimensions and total byte count;
+- exact duplicate groups;
+- missing image or metadata files;
+- byte-count and hash mismatches;
+- images below the configured long-edge threshold.
+
+The default low-resolution threshold is 1200 pixels on the long edge. A low
+resolution flag is not an integrity failure. Some listings expose no larger
+source image.
+
+## Test
+
+Run the test suite without installing dependencies:
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m py_compile scripts/*.py
+```
+
+GitHub Actions runs the same unit tests on supported Python versions.
+
+## Manifest boundary
+
+Manifests can contain current prices, seller names, listing URLs, and direct
+image URLs. Keep these files private unless publication is intentional and
+permitted. The repository ignores `manifests/`, `data/`, and generated catalog
+files by default.
+
+The software does not determine image copyright or usage rights. Only download
+and use material when you have permission to do so.
+
+## Legacy scripts
+
+The `legacy/` directory preserves the original one-off downloaders. They read a
+newline-delimited URL list and create numbered PNG files. They do not validate
+image types, resume safely, deduplicate records, or retain listing metadata.
+Use the manifest workflow for new work.
