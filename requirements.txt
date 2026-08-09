@@ -1,1 +1,3 @@
-requests
+# The primary manifest tools use only the Python standard library.
+# This dependency supports the retained scripts in legacy/.
+requests>=2.31,<3

@@ -10,9 +10,13 @@ __pycache__/
 .idea/
 .vscode/
 
-# Marketplace exports, source URL lists, and downloaded images stay local.
+# Third-party marketplace records and downloaded media stay private.
 *.csv
 *.xlsx
+catalog.json
+catalog_*.json
+manifests/
+data/
 private_data/
 downloaded_images/
 downloaded_imagesalls/
