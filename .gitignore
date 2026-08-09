@@ -14,6 +14,7 @@ __pycache__/
 *.csv
 *.xlsx
 catalog.json
+catalog.jsonl
 catalog_*.json
 manifests/
 data/
