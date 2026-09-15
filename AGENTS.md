@@ -85,3 +85,16 @@ manifest pipeline. The legacy scripts remain available for provenance.
 - Support all gallery images from one listing.
 - Add perceptual duplicate detection and cell extraction from composite images.
 - Connect normalized cells to the separate frame-matching pipeline.
+
+## Documentation and Git identity
+
+Use first person for personal decisions and experience in README prose. Use
+direct technical language for software behaviour and instructions. Do not
+describe the maintainer as "the owner". Preserve quoted source wording and
+technical ownership terms.
+
+Local commits must use `swithmario` and
+`28229111+swithmario@users.noreply.github.com`. Verify both author and committer
+before pushing. Histories were corrected on 15SEP2026; compare an older checkout
+with the corrected remote before merging or pushing it. Record Mac Mini M4 in
+commits made on this machine.
