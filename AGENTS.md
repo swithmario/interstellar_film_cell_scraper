@@ -1,5 +1,11 @@
 # Agent handover
 
+## Shared development rules
+
+Read [Dev instructions](../../AGENTS.md). Their current source, runtime, shared-model,
+output and naming convention replaces older generic rules in this handover.
+Preserve project-specific contracts, explicit pauses and current resource limits.
+
 ## Purpose
 
 This public repository contains tools that collect and verify film-cell listing
@@ -63,8 +69,8 @@ agent must still inspect the staged diff before each commit.
 - Keep downloads resumable and atomic.
 - Reject conflicting identities instead of silently choosing one record.
 - Use lowercase snake case for project-owned meaningful filenames.
-- Use `DDMMMYYYY` for dated development artifacts.
-- State `Mac Mini M4` in commit messages made on this machine.
+- Use descriptive names and versions; keep timestamps in metadata.
+- Use the actual writing machine's suffix in commit subjects.
 
 ## Known limitations
 
